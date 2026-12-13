@@ -64,6 +64,7 @@ label.f input{display:none}
 <div class="card">
 <div class="row"><label><input type="checkbox" id="vz" checked> Voz activada (dice lo que hay en la página tras 3 s quieto)</label></div>
 <small>Al abrir la app, toca la pantalla una vez y espera oír «Audio activado» antes de entregar el teléfono.</small>
+<div class="row">Repetir al observar: <select id="rep"><option value="1">1 vez</option><option value="2">2 veces</option><option value="3">3 veces</option><option value="4">4 veces</option><option value="5">5 veces</option><option value="6">6 veces</option><option value="7">7 veces</option><option value="8">8 veces</option><option value="9">9 veces</option><option value="10">10 veces</option></select></div>
 <div class="row"><select id="lang"><option value="es-ES">Español (España)</option><option value="es-MX">Español (México)</option><option value="es-US">Español (EE. UU.)</option></select><button class="g" id="test">Probar audio</button></div>
 <small>La voz sale por el audio activo del iPhone. Conecta tu audífono Bluetooth en Ajustes del iPhone.</small>
 </div>
@@ -74,7 +75,7 @@ label.f input{display:none}
 <div class="card"><b>Textos al presionar</b>
 <div class="row"><select id="fondo"><option value="img">Sobre mi imagen falsa</option><option value="black">Sobre pantalla negra</option></select><button class="g" id="pos">Colocar textos</button></div>
 <div class="row"><select id="tc"><option value="#ffffff">Letra blanca</option><option value="#000000">Letra negra</option><option value="#777777">Letra gris</option></select><select id="ts"><option value="14px">Pequeña</option><option value="22px">Mediana</option><option value="30px">Grande</option></select></div>
-<small>Arrastra cada palabra a su lugar y pulsa Guardar. Se ven al mantener el dedo 2 segundos.</small></div>
+<small>Arrastra cada palabra a su lugar y pulsa Guardar. Se ven al mantener el dedo 1 segundo.</small></div>
 <div class="card"><b>Inicio falso</b>
 <div class="row"><img id="hp" alt=""><label class="f">Cargar imagen<input type="file" accept="image/*" id="hf"></label><button class="g" id="hx">Quitar</button></div>
 <div class="row"><button class="g" id="ht">Probar</button><button class="g" id="hs">Salir del inicio falso</button></div>
@@ -96,7 +97,7 @@ const LU="data:image/svg+xml,"+encodeURIComponent(LOGO);$("lg").src=LU;
 (function(){const a=document.createElement("link");a.rel="icon";a.href=LU;document.head.appendChild(a);const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=180;c.getContext("2d").drawImage(im,0,0,180,180);const l=document.createElement("link");l.rel="apple-touch-icon";l.href=c.toDataURL("image/png");document.head.appendChild(l)};im.src="data:image/svg+xml,"+encodeURIComponent(LOGO.replace('rx="22"','rx="0"'))})();
 const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let detKey=null,dw=null,lastSaid=-1,unl=false;
-const st={last:null,voz:ls("md_voz","1")==="1",lang:ls("md_lang","es-ES"),modo:ls("md_modo","aur"),fondo:ls("md_fondo","img"),tc:ls("md_tc","#ffffff"),ts:ls("md_ts","22px")};
+const st={last:null,voz:ls("md_voz","1")==="1",lang:ls("md_lang","es-ES"),modo:ls("md_modo","aur"),fondo:ls("md_fondo","img"),rep:+ls("md_rep","1"),tc:ls("md_tc","#ffffff"),ts:ls("md_ts","22px")};
 const vOn=()=>st.voz&&st.modo==="aur";
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function art(it){const c=C[it.c];return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="hsl('+c.h+',70%,45%)"/><text x="50" y="66" font-size="48" text-anchor="middle">'+c.e+'</text></svg>')}
@@ -140,15 +141,16 @@ function sizePages(){const cs=getComputedStyle(feed);feed.style.setProperty("--p
 function pageNow(){const f=feed.firstChild;if(!f||!f.offsetHeight)return 0;return Math.max(0,Math.min(N-1,Math.round(feed.scrollTop/f.offsetHeight)))}
 function markPage(){st.last=ITEMS[pageNow()].map(x=>x.n)}
 function dwellFire(){if($("det").style.display==="block"||$("set").style.display==="block"||$("fake").style.display==="block")return;
-const p=pageNow();if(p===lastSaid)return;lastSaid=p;markPage();say(joinN(st.last)+".")}
-function arm(){clearTimeout(dw);dw=setTimeout(dwellFire,3000)}
+const p=pageNow();if(p===lastSaid)return;lastSaid=p;markPage();if(vOn())startRepeats(joinN(st.last)+".",st.rep-1)}
+function stopRep(){rid++;clearTimeout(rt)}
+function arm(){clearTimeout(dw);if(lastSaid>=0&&pageNow()!==lastSaid){stopRep();lastSaid=-1;try{speechSynthesis.cancel()}catch(e){}}dw=setTimeout(dwellFire,3000)}
 let cur=null;
 function speak(t,end){const u=cur=new SpeechSynthesisUtterance(t);u.lang=st.lang;if(end)u.onend=u.onerror=end;
 if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();speechSynthesis.resume();speechSynthesis.speak(u)}
 function say(t){if(!vOn()||!window.speechSynthesis)return;try{speak(t)}catch(e){}}
 $("act").onclick=()=>{$("act").style.display="none";say("Audio activado");lastSaid=-1;clearTimeout(dw);dw=setTimeout(dwellFire,4000)};
 if(!vOn())$("act").style.display="none";
-function openDet(p,i){const it=ITEMS[p][i];st.last=ITEMS[p].map(x=>x.n);detKey=it.t;clearTimeout(dw);
+function openDet(p,i){const it=ITEMS[p][i];st.last=ITEMS[p].map(x=>x.n);stopRep();detKey=it.t;clearTimeout(dw);
 $("det").style.display="block";$("det").scrollTop=0;$("dn").textContent=it.n;$("dt").textContent="Cargando…";$("di").src=art(it);
 say(it.n+".");
 info(it).then(d=>{if(detKey!==it.t)return;
@@ -160,10 +162,10 @@ $("back").onclick=()=>{$("det").style.display="none";detKey=null;lastSaid=-1};
 let held=false,ht=null,homeUrl=null,rt=null,rid=0;
 function sayEnd(t,cb){if(!vOn()||!window.speechSynthesis){cb();return}
 try{let d=false;const f=()=>{if(!d){d=true;cb()}};setTimeout(f,9000);speak(t,f)}catch(e){cb()}}
-function startRepeats(t){const id=++rid;let k=0;clearTimeout(rt);
-const loop=()=>{if(id!==rid||k>=5)return;rt=setTimeout(()=>{if(id!==rid)return;k++;sayEnd(t,loop)},3000)};sayEnd(t,loop)}
+function startRepeats(t,n=5){const id=++rid;let k=0;clearTimeout(rt);
+const loop=()=>{if(id!==rid||k>=n)return;rt=setTimeout(()=>{if(id!==rid)return;k++;sayEnd(t,loop)},3000)};sayEnd(t,loop)}
 function exitFake(){rid++;clearTimeout(rt);try{speechSynthesis.cancel()}catch(e){}$("fake").style.display="none";$("peek").style.display="none";clearTimeout(pk);document.body.classList.remove("fake")}
-function closeAction(){if($("det").style.display!=="block"&&$("fake").style.display!=="block")markPage();const l=st.last;$("det").style.display="none";
+function closeAction(){stopRep();clearTimeout(dw);if($("det").style.display!=="block"&&$("fake").style.display!=="block")markPage();const l=st.last;$("det").style.display="none";
 const t=l?"Lo último que vio: "+joinN(l)+".":"No ha visto nada todavía.";
 const man=st.modo==="man";
 const black=st.fondo==="black";
@@ -174,7 +176,7 @@ $("hf").onchange=e=>{const f=e.target.files[0];if(!f)return;const b=new Blob([f]
 $("hx").onclick=()=>{setHome(null);dbSet("__home__",{blob:null})};
 $("hs").onclick=()=>{exitFake();$("set").style.display="none"};
 $("ht").onclick=()=>{$("set").style.display="none";closeAction()};
-function openSet(){$("set").style.display="block";countSaved().then(h=>stat(h,UNIQ.length))}
+function openSet(){stopRep();clearTimeout(dw);$("set").style.display="block";countSaved().then(h=>stat(h,UNIQ.length))}
 $("close").addEventListener("pointerdown",()=>{ht=setTimeout(()=>{held=true;openSet()},1500)});
 ["pointerup","pointerleave","pointercancel"].forEach(v=>$("close").addEventListener(v,()=>clearTimeout(ht)));
 document.addEventListener("touchstart",e=>{if(e.touches.length>=3){e.preventDefault();openSet()}},{passive:false});
@@ -185,7 +187,7 @@ function mk(txt,o){const d=document.createElement("div");d.className="tx";d.text
 function look(){const r=document.documentElement.style;r.setProperty("--tc",st.tc);r.setProperty("--ts",st.ts)}
 let pk=null;const fk=$("fake");
 fk.addEventListener("pointerdown",()=>{clearTimeout(pk);pk=setTimeout(()=>{const el=$("peek"),pos=getPos(key());el.textContent="";
-(st.last||["No ha visto nada"]).forEach((n,i)=>el.appendChild(mk(n,pos[i])));el.style.display="block"},2000)});
+(st.last||["No ha visto nada"]).forEach((n,i)=>el.appendChild(mk(n,pos[i])));el.style.display="block"},1000)});
 ["pointerup","pointerleave","pointercancel"].forEach(v=>fk.addEventListener(v,()=>{clearTimeout(pk);$("peek").style.display="none"}));
 fk.addEventListener("contextmenu",e=>e.preventDefault());
 let edPos,edKey;const ed=$("ed");
@@ -198,7 +200,8 @@ ed.appendChild(d)});ed.style.display="block"};
 $("edok").onclick=()=>{sv("md_pos_"+edKey,JSON.stringify(edPos));ed.style.display="none"};
 ["fondo","tc","ts"].forEach(k=>{$(k).value=st[k];$(k).onchange=e=>{st[k]=e.target.value;sv("md_"+k,st[k]);look()}});look();
 $("modo").value=st.modo;$("modo").onchange=e=>{st.modo=e.target.value;sv("md_modo",st.modo);try{speechSynthesis.cancel()}catch(x){}};
-$("sc").onclick=()=>{$("set").style.display="none"};
+$("rep").value=st.rep;$("rep").onchange=e=>{st.rep=+e.target.value;sv("md_rep",st.rep)};
+$("sc").onclick=()=>{lastSaid=-1;arm();$("set").style.display="none"};
 $("vz").checked=st.voz;$("lang").value=st.lang;
 $("vz").onchange=e=>{st.voz=e.target.checked;sv("md_voz",st.voz?"1":"0")};
 $("lang").onchange=e=>{st.lang=e.target.value;sv("md_lang",st.lang)};
