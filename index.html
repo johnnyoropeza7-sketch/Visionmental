@@ -34,11 +34,18 @@ small{color:var(--mut)}
 body.fake #sb{display:none}
 #fake{position:fixed;inset:0;z-index:55;background:#000;display:none;touch-action:none}
 #fake img{width:100%;height:100%;object-fit:cover;display:block}
-#peek{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:none;padding:18px 20px;background:rgba(0,0,0,.78);color:#fff;text-align:center;font-size:22px;font-weight:600;line-height:1.35;pointer-events:none}
 #fake{-webkit-touch-callout:none}
 #hp{display:none;width:60px;height:auto;border-radius:8px;border:1px solid var(--mut)}
 label.f{background:var(--card);color:var(--ac);border:1px solid var(--ac);border-radius:10px;padding:7px 12px;font-weight:600;font-size:14px}
 label.f input{display:none}
+#act{position:fixed;inset:0;z-index:54}
+#peek,.tx{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:600;pointer-events:none;text-shadow:0 0 4px rgba(0,0,0,.6)}
+#peek{inset:0;transform:none;display:none}
+.tx{font-size:var(--ts,22px);color:var(--tc,#fff)}
+#ed{position:fixed;inset:0;z-index:65;background:#000;display:none;touch-action:none}
+#ed>img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+#ed .tx{pointer-events:auto;touch-action:none;border:1px dashed #888;padding:6px 10px;border-radius:8px}
+#edok{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 </style></head>
 <body>
 <div id="sb"></div>
@@ -46,14 +53,17 @@ label.f input{display:none}
 <button id="close">Cerrar</button>
 <div id="det"><img id="di" alt=""><h2 id="dn"></h2><p id="dt"></p><button class="g" id="back">Volver</button></div>
 <div id="fake"><img id="fi" alt=""><div id="peek"></div></div>
+<div id="act"></div>
+<div id="ed"><img id="ei" alt=""><button id="edok">Guardar</button></div>
 <div id="set">
 <div class="row"><img id="lg" alt="" style="width:44px;height:44px;border-radius:10px"><div><b>Descubre</b><br><small>por el Mago Camilo</small></div></div>
 <h2>Configuración</h2>
 <div class="card"><b>Modo</b>
 <div class="row"><select id="modo"><option value="aur">Auricular (audio)</option><option value="man">Manual (sin audio)</option></select></div>
-<small>Manual: sin voz. Al pulsar Cerrar sale el inicio falso; mantén el dedo 2 segundos sobre la pantalla para ver lo último que vio, y al soltar desaparece.</small></div>
+<small>Manual: sin voz. Al pulsar Cerrar sale la imagen falsa o la pantalla negra.</small></div>
 <div class="card">
 <div class="row"><label><input type="checkbox" id="vz" checked> Voz activada (dice lo que hay en la página tras 3 s quieto)</label></div>
+<small>Al abrir la app, toca la pantalla una vez y espera oír «Audio activado» antes de entregar el teléfono.</small>
 <div class="row"><select id="lang"><option value="es-ES">Español (España)</option><option value="es-MX">Español (México)</option><option value="es-US">Español (EE. UU.)</option></select><button class="g" id="test">Probar audio</button></div>
 <small>La voz sale por el audio activo del iPhone. Conecta tu audífono Bluetooth en Ajustes del iPhone.</small>
 </div>
@@ -61,6 +71,10 @@ label.f input{display:none}
 <div class="row"><button id="dl">Descargar / reintentar</button></div>
 <small id="dls"></small>
 <br><small>Se descarga solo, en segundo plano, cada vez que abres la app con internet.</small></div>
+<div class="card"><b>Textos al presionar</b>
+<div class="row"><select id="fondo"><option value="img">Sobre mi imagen falsa</option><option value="black">Sobre pantalla negra</option></select><button class="g" id="pos">Colocar textos</button></div>
+<div class="row"><select id="tc"><option value="#ffffff">Letra blanca</option><option value="#000000">Letra negra</option><option value="#777777">Letra gris</option></select><select id="ts"><option value="14px">Pequeña</option><option value="22px">Mediana</option><option value="30px">Grande</option></select></div>
+<small>Arrastra cada palabra a su lugar y pulsa Guardar. Se ven al mantener el dedo 2 segundos.</small></div>
 <div class="card"><b>Inicio falso</b>
 <div class="row"><img id="hp" alt=""><label class="f">Cargar imagen<input type="file" accept="image/*" id="hf"></label><button class="g" id="hx">Quitar</button></div>
 <div class="row"><button class="g" id="ht">Probar</button><button class="g" id="hs">Salir del inicio falso</button></div>
@@ -82,7 +96,7 @@ const LU="data:image/svg+xml,"+encodeURIComponent(LOGO);$("lg").src=LU;
 (function(){const a=document.createElement("link");a.rel="icon";a.href=LU;document.head.appendChild(a);const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=180;c.getContext("2d").drawImage(im,0,0,180,180);const l=document.createElement("link");l.rel="apple-touch-icon";l.href=c.toDataURL("image/png");document.head.appendChild(l)};im.src="data:image/svg+xml,"+encodeURIComponent(LOGO.replace('rx="22"','rx="0"'))})();
 const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let detKey=null,dw=null,lastSaid=-1,unl=false;
-const st={last:null,voz:ls("md_voz","1")==="1",lang:ls("md_lang","es-ES"),modo:ls("md_modo","aur")};
+const st={last:null,voz:ls("md_voz","1")==="1",lang:ls("md_lang","es-ES"),modo:ls("md_modo","aur"),fondo:ls("md_fondo","img"),tc:ls("md_tc","#ffffff"),ts:ls("md_ts","22px")};
 const vOn=()=>st.voz&&st.modo==="aur";
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function art(it){const c=C[it.c];return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="hsl('+c.h+',70%,45%)"/><text x="50" y="66" font-size="48" text-anchor="middle">'+c.e+'</text></svg>')}
@@ -128,10 +142,13 @@ function markPage(){st.last=ITEMS[pageNow()].map(x=>x.n)}
 function dwellFire(){if($("det").style.display==="block"||$("set").style.display==="block"||$("fake").style.display==="block")return;
 const p=pageNow();if(p===lastSaid)return;lastSaid=p;markPage();say(joinN(st.last)+".")}
 function arm(){clearTimeout(dw);dw=setTimeout(dwellFire,3000)}
-function unlock(){if(unl||!window.speechSynthesis)return;unl=true;try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}}
-["touchend","pointerup","click"].forEach(v=>document.addEventListener(v,unlock,{passive:true}));
-function say(t){if(!vOn()||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=st.lang;speechSynthesis.speak(u)}catch(e){}}
-function openDet(p,i){const it=ITEMS[p][i];st.last=[it.n];detKey=it.t;clearTimeout(dw);
+let cur=null;
+function speak(t,end){const u=cur=new SpeechSynthesisUtterance(t);u.lang=st.lang;if(end)u.onend=u.onerror=end;
+if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();speechSynthesis.resume();speechSynthesis.speak(u)}
+function say(t){if(!vOn()||!window.speechSynthesis)return;try{speak(t)}catch(e){}}
+$("act").onclick=()=>{$("act").style.display="none";say("Audio activado");lastSaid=-1;clearTimeout(dw);dw=setTimeout(dwellFire,4000)};
+if(!vOn())$("act").style.display="none";
+function openDet(p,i){const it=ITEMS[p][i];st.last=ITEMS[p].map(x=>x.n);detKey=it.t;clearTimeout(dw);
 $("det").style.display="block";$("det").scrollTop=0;$("dn").textContent=it.n;$("dt").textContent="Cargando…";$("di").src=art(it);
 say(it.n+".");
 info(it).then(d=>{if(detKey!==it.t)return;
@@ -142,14 +159,15 @@ feed.addEventListener("click",e=>{const c=e.target.closest(".c");if(c)openDet(+c
 $("back").onclick=()=>{$("det").style.display="none";detKey=null;lastSaid=-1};
 let held=false,ht=null,homeUrl=null,rt=null,rid=0;
 function sayEnd(t,cb){if(!vOn()||!window.speechSynthesis){cb();return}
-try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=st.lang;let d=false;const f=()=>{if(!d){d=true;cb()}};u.onend=f;u.onerror=f;setTimeout(f,9000);speechSynthesis.speak(u)}catch(e){cb()}}
+try{let d=false;const f=()=>{if(!d){d=true;cb()}};setTimeout(f,9000);speak(t,f)}catch(e){cb()}}
 function startRepeats(t){const id=++rid;let k=0;clearTimeout(rt);
 const loop=()=>{if(id!==rid||k>=5)return;rt=setTimeout(()=>{if(id!==rid)return;k++;sayEnd(t,loop)},3000)};sayEnd(t,loop)}
 function exitFake(){rid++;clearTimeout(rt);try{speechSynthesis.cancel()}catch(e){}$("fake").style.display="none";$("peek").style.display="none";clearTimeout(pk);document.body.classList.remove("fake")}
 function closeAction(){if($("det").style.display!=="block"&&$("fake").style.display!=="block")markPage();const l=st.last;$("det").style.display="none";
 const t=l?"Lo último que vio: "+joinN(l)+".":"No ha visto nada todavía.";
 const man=st.modo==="man";
-if(homeUrl||man){if(homeUrl){$("fi").src=homeUrl;$("fi").style.display="block"}else $("fi").style.display="none";$("peek").style.display="none";$("fake").style.display="block";document.body.classList.add("fake");if(!man)startRepeats(t)}else say(t)}
+const black=st.fondo==="black";
+if(black||homeUrl||man){if(!black&&homeUrl){$("fi").src=homeUrl;$("fi").style.display="block"}else $("fi").style.display="none";$("peek").style.display="none";$("fake").style.display="block";document.body.classList.add("fake");if(!man)startRepeats(t)}else say(t)}
 $("close").onclick=()=>{if(held){held=false;return}closeAction()};
 function setHome(b){if(homeUrl)URL.revokeObjectURL(homeUrl);homeUrl=b?URL.createObjectURL(b):null;$("hp").style.display=homeUrl?"block":"none";if(homeUrl)$("hp").src=homeUrl}
 $("hf").onchange=e=>{const f=e.target.files[0];if(!f)return;const b=new Blob([f],{type:f.type||"image/png"});setHome(b);dbSet("__home__",{blob:b})};
@@ -160,11 +178,25 @@ function openSet(){$("set").style.display="block";countSaved().then(h=>stat(h,UN
 $("close").addEventListener("pointerdown",()=>{ht=setTimeout(()=>{held=true;openSet()},1500)});
 ["pointerup","pointerleave","pointercancel"].forEach(v=>$("close").addEventListener(v,()=>clearTimeout(ht)));
 document.addEventListener("touchstart",e=>{if(e.touches.length>=3){e.preventDefault();openSet()}},{passive:false});
-function peekText(){const l=st.last;return l?l.join("\n"):"No ha visto nada todavía."}
+const DEF=[{x:50,y:35},{x:50,y:50},{x:50,y:65}];
+const key=()=>st.fondo==="black"||!homeUrl?"black":"img";
+function getPos(k){try{const p=JSON.parse(ls("md_pos_"+k,""));if(p.length===3)return p}catch(e){}return DEF.map(o=>({...o}))}
+function mk(txt,o){const d=document.createElement("div");d.className="tx";d.textContent=txt;d.style.left=o.x+"%";d.style.top=o.y+"%";return d}
+function look(){const r=document.documentElement.style;r.setProperty("--tc",st.tc);r.setProperty("--ts",st.ts)}
 let pk=null;const fk=$("fake");
-fk.addEventListener("pointerdown",e=>{if(st.modo!=="man")return;clearTimeout(pk);pk=setTimeout(()=>{$("peek").textContent=peekText();$("peek").style.whiteSpace="pre-line";$("peek").style.display="block"},2000)});
+fk.addEventListener("pointerdown",()=>{clearTimeout(pk);pk=setTimeout(()=>{const el=$("peek"),pos=getPos(key());el.textContent="";
+(st.last||["No ha visto nada"]).forEach((n,i)=>el.appendChild(mk(n,pos[i])));el.style.display="block"},2000)});
 ["pointerup","pointerleave","pointercancel"].forEach(v=>fk.addEventListener(v,()=>{clearTimeout(pk);$("peek").style.display="none"}));
 fk.addEventListener("contextmenu",e=>e.preventDefault());
+let edPos,edKey;const ed=$("ed");
+$("pos").onclick=()=>{edKey=key();edPos=getPos(edKey);ed.querySelectorAll(".tx").forEach(x=>x.remove());
+if(edKey==="img"){$("ei").src=homeUrl;$("ei").style.display="block"}else $("ei").style.display="none";
+["Objeto","Monumento","Comida"].forEach((n,i)=>{const d=mk(n,edPos[i]);
+d.onpointerdown=e=>{e.preventDefault();d.setPointerCapture(e.pointerId)};
+d.onpointermove=e=>{if(!d.hasPointerCapture(e.pointerId))return;const x=Math.max(5,Math.min(95,e.clientX/ed.clientWidth*100)),y=Math.max(3,Math.min(97,e.clientY/ed.clientHeight*100));edPos[i]={x,y};d.style.left=x+"%";d.style.top=y+"%"};
+ed.appendChild(d)});ed.style.display="block"};
+$("edok").onclick=()=>{sv("md_pos_"+edKey,JSON.stringify(edPos));ed.style.display="none"};
+["fondo","tc","ts"].forEach(k=>{$(k).value=st[k];$(k).onchange=e=>{st[k]=e.target.value;sv("md_"+k,st[k]);look()}});look();
 $("modo").value=st.modo;$("modo").onchange=e=>{st.modo=e.target.value;sv("md_modo",st.modo);try{speechSynthesis.cancel()}catch(x){}};
 $("sc").onclick=()=>{$("set").style.display="none"};
 $("vz").checked=st.voz;$("lang").value=st.lang;
